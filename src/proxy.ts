@@ -1,11 +1,11 @@
-import { NextResponse } from 'next/server';
-import type { NextRequest } from 'next/server';
-import { APP_DOMAIN, COOKIE_MAX_AGE, COOKIE_NAME, IS_PRODUCTION, COOKIE_SECRET } from './lib/config';
+import type { NextRequest } from "next/server";
+import { NextResponse } from "next/server";
+import { APP_DOMAIN, COOKIE_MAX_AGE, COOKIE_NAME, COOKIE_SECRET, IS_PRODUCTION } from "./lib/config";
 
 // Edge runtime safe verification using Web Crypto
 async function verifySignedCookieValueEdge(value: string) {
   if (!value || !COOKIE_SECRET) return { valid: false };
-  const parts = value.split('.');
+  const parts = value.split(".");
   if (parts.length !== 2) return { valid: false };
   const [b64, sigHex] = parts;
 
@@ -20,15 +20,17 @@ async function verifySignedCookieValueEdge(value: string) {
 
   try {
     const keyData = new TextEncoder().encode(COOKIE_SECRET);
-    const cryptoKey = await crypto.subtle.importKey('raw', keyData, { name: 'HMAC', hash: 'SHA-256' }, false, ['verify']);
+    const cryptoKey = await crypto.subtle.importKey("raw", keyData, { name: "HMAC", hash: "SHA-256" }, false, [
+      "verify",
+    ]);
     const sig = hexToBytes(sigHex);
     const data = new TextEncoder().encode(b64);
-    const ok = await crypto.subtle.verify('HMAC', cryptoKey, sig, data);
+    const ok = await crypto.subtle.verify("HMAC", cryptoKey, sig, data);
     if (!ok) return { valid: false };
 
     const payloadJson = atob(b64);
     const payload = JSON.parse(payloadJson);
-    if (typeof payload.exp !== 'number') return { valid: false };
+    if (typeof payload.exp !== "number") return { valid: false };
     if (payload.exp < Date.now()) return { valid: false, expired: true };
     return { valid: true };
   } catch {
@@ -36,14 +38,18 @@ async function verifySignedCookieValueEdge(value: string) {
   }
 }
 
-
 async function createSignedCookieValueEdge(maxAgeSeconds: number): Promise<string> {
-  const payload = JSON.stringify({ v: 1, exp: Date.now() + maxAgeSeconds * 1000 });
+  const payload = JSON.stringify({
+    v: 1,
+    exp: Date.now() + maxAgeSeconds * 1000,
+  });
   const b64 = btoa(payload);
   const keyData = new TextEncoder().encode(COOKIE_SECRET);
-  const cryptoKey = await crypto.subtle.importKey('raw', keyData, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-  const sigBuffer = await crypto.subtle.sign('HMAC', cryptoKey, new TextEncoder().encode(b64));
-  const sigHex = Array.from(new Uint8Array(sigBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
+  const cryptoKey = await crypto.subtle.importKey("raw", keyData, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sigBuffer = await crypto.subtle.sign("HMAC", cryptoKey, new TextEncoder().encode(b64));
+  const sigHex = Array.from(new Uint8Array(sigBuffer))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
   return `${b64}.${sigHex}`;
 }
 
@@ -75,8 +81,8 @@ export async function proxy(req: NextRequest) {
         maxAge: COOKIE_MAX_AGE,
         httpOnly: true,
         secure: IS_PRODUCTION,
-        path: '/',
-        sameSite: 'lax',
+        path: "/",
+        sameSite: "lax",
         domain: IS_PRODUCTION ? APP_DOMAIN : undefined,
       });
       return res;
@@ -123,5 +129,5 @@ export async function proxy(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!api|_next/|_static|login|[\\w-]+\\.\\w+).*)'], // Protège toutes les routes sauf les assets et login
+  matcher: ["/((?!api|_next/|_static|login|[\\w-]+\\.\\w+).*)"], // Protège toutes les routes sauf les assets et login
 };

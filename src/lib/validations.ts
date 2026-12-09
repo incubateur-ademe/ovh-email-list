@@ -1,6 +1,9 @@
 import { z } from "zod";
 
-export const emailSchema = z.string().min(1, "L'adresse email est requise").email("Format d'adresse email invalide");
+export const emailSchema = z
+  .string()
+  .min(1, "L'adresse email est requise")
+  .pipe(z.email("Format d'adresse email invalide"));
 
 export const emailListSchema = z
   .string()
@@ -30,5 +33,5 @@ export const addToExistingSchema = z.object({
   toList: emailListSchema,
 });
 
-export type CreateRedirectionForm = z.infer<typeof createRedirectionSchema>
-export type AddToExistingForm = z.infer<typeof addToExistingSchema>
+export type CreateRedirectionForm = z.infer<typeof createRedirectionSchema>;
+export type AddToExistingForm = z.infer<typeof addToExistingSchema>;
