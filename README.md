@@ -1,36 +1,38 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ovh-email-list
 
-## Getting Started
+Interface de gestion des redirections email OVH (listes de diffusion par domaine).
 
-First, run the development server:
+## Prérequis
+
+Node (voir `.nvmrc`) et pnpm, qui bascule tout seul sur la version du champ `packageManager`.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+nvm use
+pnpm install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Configuration
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Variables d'environnement, dans `.env.local` en dev :
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Variable           | Rôle                                                    |
+| ------------------ | ------------------------------------------------------- |
+| `OVH_ENDPOINT`     | Endpoint API OVH (défaut `ovh-eu`)                      |
+| `OVH_APP_KEY`      | Application key OVH                                     |
+| `OVH_APP_SECRET`   | Application secret OVH                                  |
+| `OVH_CONSUMER_KEY` | Consumer key OVH                                        |
+| `BASIC_AUTH_USER`  | Identifiant de connexion (défaut `admin`)               |
+| `BASIC_AUTH_HASH`  | Hash du mot de passe, généré par `pnpm make-hash <mdp>` |
+| `COOKIE_SECRET`    | Secret de signature du cookie de session                |
+| `APP_DOMAIN`       | Domaine du cookie (défaut `localhost`)                  |
 
-## Learn More
+## Scripts
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+pnpm dev        # serveur de dev
+pnpm build      # build de prod (avec typecheck)
+pnpm start      # serveur de prod
+pnpm lint       # Biome
+pnpm format     # Biome avec corrections
+pnpm typecheck  # tsc
+```

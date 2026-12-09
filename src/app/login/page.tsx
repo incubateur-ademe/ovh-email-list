@@ -1,19 +1,16 @@
 "use client";
 
-import type React from "react";
-
-import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
-import { useSearchParams } from "next/navigation";
 import { Eye, EyeOff, Lock } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import type React from "react";
+import { useState, useTransition } from "react";
 import { toast } from "sonner";
-
-import { Input } from "@/components/ui/input";
+import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Logo } from "@/components/logo";
-import { login } from '@/lib/api-actions';
+import { login } from "@/lib/api-actions";
 
 export default function LoginPage() {
   const [password, setPassword] = useState("");
@@ -77,9 +74,10 @@ export default function LoginPage() {
                 <div>
                   <Label htmlFor="password" className="block text-sm font-medium text-gray-700">
                     Mot de passe{" "}
-                    <span className="text-red-500" aria-label="requis">
+                    <span className="text-red-500" aria-hidden="true">
                       *
                     </span>
+                    <span className="sr-only">(requis)</span>
                   </Label>
                   <div className="relative mt-1">
                     <Input

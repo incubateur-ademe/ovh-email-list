@@ -3,11 +3,7 @@
 import { toast } from "sonner";
 
 export function useToast() {
-  const toastWrapper = (props: {
-    title?: string
-    description?: string
-    variant?: "default" | "destructive"
-  }) => {
+  const toastWrapper = (props: { title?: string; description?: string; variant?: "default" | "destructive" }) => {
     if (props.variant === "destructive") {
       toast.error(props.title || "Erreur", {
         description: props.description,

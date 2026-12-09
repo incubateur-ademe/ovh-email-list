@@ -1,16 +1,16 @@
 "use server";
 
+import { cookies } from "next/headers";
 import type {
-  Redirection,
+  ApiResponse,
   CreateMultipleRedirectionsRequest,
   DeleteRedirectionRequest,
-  ApiResponse,
   DomainRedirectionsResponse,
+  Redirection,
 } from "@/types/api";
-import { isOvhError, ovhClient } from './ovh';
-import { cookies } from 'next/headers';
-import { APP_DOMAIN, COOKIE_MAX_AGE, COOKIE_NAME, IS_PRODUCTION } from './config';
-import { createSignedCookieValue, verifyPassword } from './auth';
+import { createSignedCookieValue, verifyPassword } from "./auth";
+import { APP_DOMAIN, COOKIE_MAX_AGE, COOKIE_NAME, IS_PRODUCTION } from "./config";
+import { isOvhError, ovhClient } from "./ovh";
 
 // Simple request wrapper with retries for transient server errors (5xx)
 async function requestWithRetries<T>(method: string, path: string, body?: unknown, maxAttempts = 4, baseDelay = 300) {
@@ -23,27 +23,30 @@ async function requestWithRetries<T>(method: string, path: string, body?: unknow
       return res as T;
     } catch (err: unknown) {
       attempt += 1;
-        const isServerError = (e: unknown): boolean => {
-          if (!e || typeof e !== 'object') return false;
-          const maybe = e as Record<string, unknown>;
-          if (typeof maybe.error === 'number') {
-            const code = maybe.error as number;
-            return code >= 500 && code < 600;
-          }
-          return false;
-        };
+      const isServerError = (e: unknown): boolean => {
+        if (!e || typeof e !== "object") return false;
+        const maybe = e as Record<string, unknown>;
+        if (typeof maybe.error === "number") {
+          const code = maybe.error as number;
+          return code >= 500 && code < 600;
+        }
+        return false;
+      };
 
       // If error looks like an OVH 5xx, we can retry
       if (isServerError(err) && attempt < maxAttempts) {
         const jitter = Math.random() * 100;
-        const delay = baseDelay * Math.pow(2, attempt - 1) + jitter;
-        console.warn(`OVH server error on ${method} ${path}, attempt ${attempt}/${maxAttempts}, retrying in ${Math.round(delay)}ms`, err);
+        const delay = baseDelay * 2 ** (attempt - 1) + jitter;
+        console.warn(
+          `OVH server error on ${method} ${path}, attempt ${attempt}/${maxAttempts}, retrying in ${Math.round(delay)}ms`,
+          err,
+        );
         await new Promise((r) => setTimeout(r, delay));
         continue;
       }
 
       // For unexpected rejections where err is not an Error, normalize and rethrow
-      if (err && typeof err === 'object' && !(err instanceof Error)) {
+      if (err && typeof err === "object" && !(err instanceof Error)) {
         throw new Error(JSON.stringify(err));
       }
 
@@ -57,10 +60,12 @@ async function requestWithRetries<T>(method: string, path: string, body?: unknow
  */
 export async function fetchDomainsAction(initialDomain?: string): Promise<ApiResponse<string[]>> {
   try {
-    const path = `/email/domain${initialDomain ? `/${encodeURIComponent(initialDomain)}` : ''}`;
+    const path = `/email/domain${initialDomain ? `/${encodeURIComponent(initialDomain)}` : ""}`;
     const data = await requestWithRetries<Record<string, unknown> | string[] | { domain: string }>("GET", path);
 
-    const domains: string[] = Array.isArray(data) ? (data as string[]) : [((data as { domain?: unknown }).domain as string) || String(data)];
+    const domains: string[] = Array.isArray(data)
+      ? (data as string[])
+      : [((data as { domain?: unknown }).domain as string) || String(data)];
     return {
       success: true,
       data: domains,
@@ -74,7 +79,7 @@ export async function fetchDomainsAction(initialDomain?: string): Promise<ApiRes
         };
       }
     }
-    
+
     console.error("Error fetching domains:", error);
     return {
       success: false,
@@ -145,14 +150,20 @@ export async function createRedirectionsAction(
     // Call OVH API and collect returned IDs for each created redirection
     const createdRedirections: Redirection[] = await Promise.all(
       request.toEmails.map(async (to, index) => {
-        const returned = await requestWithRetries<string | number>("POST", `/email/domain/${domain}/redirection`, {
-          from: request.from,
-          to,
-          localCopy: false,
-        }, 2);
+        const returned = await requestWithRetries<string | number>(
+          "POST",
+          `/email/domain/${domain}/redirection`,
+          {
+            from: request.from,
+            to,
+            localCopy: false,
+          },
+          2,
+        );
 
         // OVH may return the newly created redirection id (string or number)
-        const id = typeof returned === "string" || typeof returned === "number" ? String(returned) : `${Date.now()}-${index}`;
+        const id =
+          typeof returned === "string" || typeof returned === "number" ? String(returned) : `${Date.now()}-${index}`;
 
         return {
           id,
@@ -208,7 +219,7 @@ export async function login(password: string): Promise<ApiResponse<void>> {
   // Verify password (supports hashed env var)
   const ok = await verifyPassword(password);
   if (!ok) {
-    return { success: false, error: 'Invalid password' };
+    return { success: false, error: "Invalid password" };
   }
 
   const cookieValue = await createSignedCookieValue(COOKIE_MAX_AGE);
@@ -219,8 +230,8 @@ export async function login(password: string): Promise<ApiResponse<void>> {
     maxAge: COOKIE_MAX_AGE,
     httpOnly: true,
     secure: IS_PRODUCTION,
-    path: '/',
-    sameSite: 'lax',
+    path: "/",
+    sameSite: "lax",
     domain: IS_PRODUCTION ? APP_DOMAIN : undefined,
   });
 
