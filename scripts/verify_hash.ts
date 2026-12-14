@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 
 if (process.argv.length < 4) {
-  console.error("Usage: node scripts/verify_hash.js <password> <hash>");
+  console.error("Usage: pnpm tsx scripts/verify_hash.ts <password> <hash>");
   process.exit(2);
 }
 

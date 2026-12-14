@@ -21,7 +21,6 @@ Variables d'environnement, dans `.env.local` en dev :
 | `OVH_APP_KEY`      | Application key OVH                                     |
 | `OVH_APP_SECRET`   | Application secret OVH                                  |
 | `OVH_CONSUMER_KEY` | Consumer key OVH                                        |
-| `BASIC_AUTH_USER`  | Identifiant de connexion (défaut `admin`)               |
 | `BASIC_AUTH_HASH`  | Hash du mot de passe, généré par `pnpm make-hash <mdp>` |
 | `COOKIE_SECRET`    | Secret de signature du cookie de session                |
 | `APP_DOMAIN`       | Domaine du cookie (défaut `localhost`)                  |

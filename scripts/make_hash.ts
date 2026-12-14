@@ -9,7 +9,7 @@ function makeHash(password: string, iterations = 310000, keylen = 32) {
 if (require.main === module) {
   const pw = process.argv[2];
   if (!pw) {
-    console.error("Usage: node scripts/make_hash <password>");
+    console.error("Usage: pnpm make-hash <password>");
     process.exit(2);
   }
   const hash = makeHash(pw);
