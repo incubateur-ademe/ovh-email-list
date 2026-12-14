@@ -1,11 +1,11 @@
 import Image from "next/image";
+import { forwardRef } from "react";
 import { cn } from "@/lib/utils";
-import { forwardRef } from 'react';
 
 interface LogoProps {
-  size?: "sm" | "md" | "lg"
-  showText?: boolean
-  className?: string
+  size?: "sm" | "md" | "lg";
+  showText?: boolean;
+  className?: string;
 }
 
 const sizeClasses = {

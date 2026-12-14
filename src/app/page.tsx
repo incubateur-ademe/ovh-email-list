@@ -1,41 +1,41 @@
 "use client";
 
-import { useState, useEffect, useTransition, useRef } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Loader2, Plus } from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useRef, useState, useTransition } from "react";
 // `cn` not needed in this file after refactor
 import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import DomainCard from "@/components/DomainCard";
 import { Logo } from "@/components/logo";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import type { Redirection } from "@/types/api";
 import {
-  fetchDomainsAction,
-  fetchRedirectionsByDomainAction,
   createRedirectionsAction,
   deleteRedirectionAction,
+  fetchDomainsAction,
+  fetchRedirectionsByDomainAction,
 } from "@/lib/api-actions";
 import {
-  createRedirectionSchema,
+  type AddToExistingForm,
   addToExistingSchema,
   type CreateRedirectionForm,
-  type AddToExistingForm,
+  createRedirectionSchema,
 } from "@/lib/validations";
-import { useSearchParams } from "next/navigation";
-import { Plus, Loader2 } from "lucide-react";
+import type { Redirection } from "@/types/api";
 
 interface GroupedByFrom {
-  from: string
-  redirections: Redirection[]
+  from: string;
+  redirections: Redirection[];
 }
 
 interface DomainGroup {
-  domain: string
-  fromGroups: GroupedByFrom[]
-  loading?: boolean
+  domain: string;
+  fromGroups: GroupedByFrom[];
+  loading?: boolean;
 }
 
 function mergeOptimisticWithServer(optimistic: DomainGroup[], server: DomainGroup[]): DomainGroup[] {
@@ -191,8 +191,8 @@ export default function EmailRedirectionsAdmin() {
             try {
               results[idx] = await fn(items[idx], idx);
             } catch (e: unknown) {
-                  results[idx] = e as U;
-                }
+              results[idx] = e as U;
+            }
           }
         });
         await Promise.all(workers);
@@ -222,7 +222,10 @@ export default function EmailRedirectionsAdmin() {
           if (existingGroup) {
             existingGroup.redirections.push(redirection);
           } else {
-            acc.push({ from: redirection.from, redirections: [redirection] });
+            acc.push({
+              from: redirection.from,
+              redirections: [redirection],
+            });
           }
           return acc;
         }, []);
@@ -258,7 +261,15 @@ export default function EmailRedirectionsAdmin() {
     const ops: Operation[] = [];
     for (const fg of dg.fromGroups) {
       for (const r of fg.redirections) {
-        ops.push({ opId: `op-${crypto.randomUUID()}`, type: "delete", id: r.id, from: r.from, to: r.to, domain, status: "queued" });
+        ops.push({
+          opId: `op-${crypto.randomUUID()}`,
+          type: "delete",
+          id: r.id,
+          from: r.from,
+          to: r.to,
+          domain,
+          status: "queued",
+        });
       }
     }
 
@@ -268,19 +279,26 @@ export default function EmailRedirectionsAdmin() {
     setDomainGroups((prev) => prev.map((d) => (d.domain === domain ? { ...d, fromGroups: [] } : d)));
 
     setOpsQueue((prev) => [...prev, ...ops]);
-    toast({ title: `Enqueued ${ops.length} suppressions`, description: `Suppression de ${ops.length} alias pour ${domain}` });
+    toast({
+      title: `Enqueued ${ops.length} suppressions`,
+      description: `Suppression de ${ops.length} alias pour ${domain}`,
+    });
   };
 
   const cancelOperation = (opId: string) => {
     setOpsQueue((prev) => {
       const exists = prev.find((p) => p.opId === opId && p.status === "queued");
       if (!exists) return prev;
-      toast({ title: "Annulé", description: `Suppression annulée: ${exists.from} → ${exists.to}` });
+      toast({
+        title: "Annulé",
+        description: `Suppression annulée: ${exists.from} → ${exists.to}`,
+      });
       return prev.filter((p) => p.opId !== opId);
     });
   };
 
   // Worker effect: process queue with concurrency limit
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the worker is driven by opsQueue only
   useEffect(() => {
     let mounted = true;
     const runNext = async () => {
@@ -294,7 +312,10 @@ export default function EmailRedirectionsAdmin() {
       activeCount.current += 1;
 
       try {
-        const res = await deleteRedirectionAction({ id: next.id, from: next.from });
+        const res = await deleteRedirectionAction({
+          id: next.id,
+          from: next.from,
+        });
         if (!res.success) throw new Error(res.error || "delete failed");
 
         setOpsQueue((prev) => prev.map((o) => (o.opId === next.opId ? { ...o, status: "done" } : o)));
@@ -302,7 +323,11 @@ export default function EmailRedirectionsAdmin() {
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : String(err);
         setOpsQueue((prev) => prev.map((o) => (o.opId === next.opId ? { ...o, status: "error", error: msg } : o)));
-        toast({ title: "Erreur", description: `Échec suppression ${next.from} → ${next.to}`, variant: "destructive" });
+        toast({
+          title: "Erreur",
+          description: `Échec suppression ${next.from} → ${next.to}`,
+          variant: "destructive",
+        });
         // re-fetch domain to reconcile
         try {
           const resp = await fetchRedirectionsByDomainAction(next.domain);
@@ -314,7 +339,9 @@ export default function EmailRedirectionsAdmin() {
               else acc.push({ from: r.from, redirections: [r] });
               return acc;
             }, []);
-            setDomainGroups((prev) => prev.map((d) => (d.domain === next.domain ? { domain: d.domain, fromGroups: grouped } : d)));
+            setDomainGroups((prev) =>
+              prev.map((d) => (d.domain === next.domain ? { domain: d.domain, fromGroups: grouped } : d)),
+            );
           }
         } catch (e: unknown) {
           console.error("Failed to re-fetch domain after delete error", e);
@@ -335,7 +362,6 @@ export default function EmailRedirectionsAdmin() {
       mounted = false;
       clearInterval(interval);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [opsQueue]);
 
   const handleCreateRedirection = async (data: CreateRedirectionForm) => {
@@ -357,7 +383,11 @@ export default function EmailRedirectionsAdmin() {
       if (!domainExists) {
         return [
           ...prev,
-          { domain, fromGroups: [{ from: data.from, redirections: optimisticRedirections }], loading: false },
+          {
+            domain,
+            fromGroups: [{ from: data.from, redirections: optimisticRedirections }],
+            loading: false,
+          },
         ];
       }
 
@@ -367,7 +397,10 @@ export default function EmailRedirectionsAdmin() {
         const fromGroup = dg.fromGroups.find((fg) => fg.from === data.from);
 
         if (!fromGroup) {
-          return { ...dg, fromGroups: [...dg.fromGroups, { from: data.from, redirections: optimisticRedirections }] };
+          return {
+            ...dg,
+            fromGroups: [...dg.fromGroups, { from: data.from, redirections: optimisticRedirections }],
+          };
         }
 
         const existingTo = new Set(fromGroup.redirections.map((r) => r.to));
@@ -386,11 +419,18 @@ export default function EmailRedirectionsAdmin() {
 
     startTransition(async () => {
       try {
-        const response = await createRedirectionsAction({ from: data.from, toEmails });
+        const response = await createRedirectionsAction({
+          from: data.from,
+          toEmails,
+        });
 
         if (!response.success || !response.data) {
           const errorMessage = response.error || "Échec de la création des redirections";
-          toast({ title: "Erreur", description: errorMessage, variant: "destructive" });
+          toast({
+            title: "Erreur",
+            description: errorMessage,
+            variant: "destructive",
+          });
           announceToScreenReader(`Erreur : ${errorMessage}`);
           return;
         }
@@ -468,11 +508,18 @@ export default function EmailRedirectionsAdmin() {
 
     startTransition(async () => {
       try {
-        const response = await createRedirectionsAction({ from: fromEmail, toEmails });
+        const response = await createRedirectionsAction({
+          from: fromEmail,
+          toEmails,
+        });
 
         if (!response.success || !response.data) {
           const errorMessage = response.error || "Échec de l'ajout des redirections";
-          toast({ title: "Erreur", description: errorMessage, variant: "destructive" });
+          toast({
+            title: "Erreur",
+            description: errorMessage,
+            variant: "destructive",
+          });
           announceToScreenReader(`Erreur : ${errorMessage}`);
           return;
         }
@@ -570,6 +617,7 @@ export default function EmailRedirectionsAdmin() {
   };
 
   // Reload when query params change (e.g., clicking a domain link updates ?domain=...)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: re-run only when search params change
   useEffect(() => {
     let mounted = true;
     const run = async () => {
@@ -587,8 +635,6 @@ export default function EmailRedirectionsAdmin() {
     return () => {
       mounted = false;
     };
-    // re-run when search params change
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams.toString()]);
 
   // animation handled by useAutoAnimate hook
@@ -652,9 +698,10 @@ export default function EmailRedirectionsAdmin() {
                       <div>
                         <Label htmlFor="from-email" className="block text-sm font-medium text-gray-700">
                           Email Source{" "}
-                          <span className="text-red-500" aria-label="requis">
+                          <span className="text-red-500" aria-hidden="true">
                             *
                           </span>
+                          <span className="sr-only">(requis)</span>
                         </Label>
                         <Input
                           id="from-email"
@@ -677,9 +724,10 @@ export default function EmailRedirectionsAdmin() {
                       <div>
                         <Label htmlFor="to-emails" className="block text-sm font-medium text-gray-700">
                           Emails de Destination{" "}
-                          <span className="text-red-500" aria-label="requis">
+                          <span className="text-red-500" aria-hidden="true">
                             *
                           </span>
+                          <span className="sr-only">(requis)</span>
                         </Label>
                         <Input
                           id="to-emails"
@@ -739,8 +787,10 @@ export default function EmailRedirectionsAdmin() {
                           <div className="text-xs text-gray-500">{op.status}</div>
                         </div>
                         <div>
-                          {op.status === 'queued' && (
-                            <Button size="sm" variant="outline" onClick={() => cancelOperation(op.opId)}>Annuler</Button>
+                          {op.status === "queued" && (
+                            <Button size="sm" variant="outline" onClick={() => cancelOperation(op.opId)}>
+                              Annuler
+                            </Button>
                           )}
                         </div>
                       </div>
@@ -756,13 +806,13 @@ export default function EmailRedirectionsAdmin() {
             <h2 id="domains-heading" className="sr-only">
               Redirections par domaine
             </h2>
-              <div className="space-y-6">
-                {/* Progress counter */}
-                {totalDomains > 0 && (
-                  <div className="text-sm text-gray-600 mb-2">
-                    Chargement domaines : {loadedDomains} / {totalDomains}
-                  </div>
-                )}
+            <div className="space-y-6">
+              {/* Progress counter */}
+              {totalDomains > 0 && (
+                <div className="text-sm text-gray-600 mb-2">
+                  Chargement domaines : {loadedDomains} / {totalDomains}
+                </div>
+              )}
               {domainGroups.map((domainGroup, domainIndex) => (
                 <div key={`${domainGroup.domain}-${domainGroup.loading ? "loading" : "ready"}`}>
                   <DomainCard
@@ -775,7 +825,9 @@ export default function EmailRedirectionsAdmin() {
                     handleAddToExisting={handleAddToExisting}
                     handleDeleteRedirection={handleDeleteRedirection}
                     onDeleteAll={enqueueDeleteAll}
-                    busy={opsQueue.some((o) => o.domain === domainGroup.domain && (o.status === 'queued' || o.status === 'running'))}
+                    busy={opsQueue.some(
+                      (o) => o.domain === domainGroup.domain && (o.status === "queued" || o.status === "running"),
+                    )}
                   />
                 </div>
               ))}
